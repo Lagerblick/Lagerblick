@@ -45,7 +45,7 @@ function BenutzerInner() {
         <h2 className="mb-1 text-lg font-extrabold text-vw">Neuen Zugang anlegen?</h2>
         <p className="hint">
           In Supabase unter „Authentication → Users → Add user“ mit der E-Mail <b>name@{LOGIN_DOMAIN}</b> anlegen. Der
-          Benutzername ist dann „name“. Zugang „leitung“ bekommt automatisch Leitungsrechte.
+          Benutzername ist dann „name“. Zugang „leitung“ bekommt automatisch Leitungsrechte, „lackebene“ und „neo“ dürfen nur bestellen.
         </p>
       </div>
     </div>
@@ -87,7 +87,8 @@ function UserCard({ p }: { p: P }) {
       <div>
         <div className="text-lg font-extrabold text-vw">{p.display_name}</div>
         <div className="hint">
-          Benutzername: {p.username} · {p.role === "leitung" ? "Leitung" : "Lagerhalter"}
+          Benutzername: {p.username} ·{" "}
+          {p.role === "leitung" ? "Leitung" : p.role === "abteilung" ? "Abteilung (nur bestellen)" : "Lagerhalter"}
         </div>
       </div>
       <Field label="Neues Passwort">

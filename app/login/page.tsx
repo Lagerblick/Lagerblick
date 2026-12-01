@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { LogoFull } from "@/components/Logo";
 import { ErrorBox } from "@/components/ui";
 
-const NAMEN = ["Peter", "Gregor", "Leitung"];
+const NAMEN = ["Peter", "Gregor", "Leitung", "Lackebene", "NEO"];
 
 function zielAusUrl() {
   const w = new URLSearchParams(window.location.search).get("weiter");

@@ -20,6 +20,20 @@ export default function StartPage() {
 
   return (
     <div className="space-y-6">
+      {/* Offene Bestellungen von Lackebene / NEO */}
+      {lager && lager.offeneAnfragen > 0 && (
+        <Link
+          href="/anfragen"
+          className="flex items-center justify-between gap-3 rounded-2xl border-4 border-blau bg-white p-4 hover:bg-vw-3"
+        >
+          <div>
+            <div className="text-xl font-extrabold text-vw">📥 {lager.offeneAnfragen} offene Bestellung{lager.offeneAnfragen === 1 ? "" : "en"}</div>
+            <div className="hint">von Lackebene / NEO – bitte rausgeben</div>
+          </div>
+          <span className="btn btn-primary btn-small">Ansehen →</span>
+        </Link>
+      )}
+
       {/* Große Knöpfe */}
       <section className="grid grid-cols-2 gap-3">
         <Link href="/eingang" className="btn btn-big btn-eingang">

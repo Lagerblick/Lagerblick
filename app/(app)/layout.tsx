@@ -1,17 +1,27 @@
 "use client";
 
 import { Suspense, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { configOk } from "@/lib/supabase";
 import { LagerProvider } from "@/lib/lager-context";
 import { Header, BottomNav } from "@/components/Nav";
+import { AbteilungHeader, AbteilungBottomNav, ABTEILUNG_PFADE } from "@/components/AbteilungNav";
 import { Loading } from "@/components/ui";
 import { LogoFull } from "@/components/Logo";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { session, profile, loading, profileError, signOut } = useAuth();
+  const { session, profile, loading, profileError, signOut, isAbteilung } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const abteilungErlaubt = ABTEILUNG_PFADE.includes(pathname);
+
+  // Lackebene / NEO dürfen nur bestellen → alles andere umleiten
+  useEffect(() => {
+    if (!isAbteilung || abteilungErlaubt) return;
+    const m = pathname.match(/^\/artikel\/([0-9a-f-]{36})/i);
+    router.replace(m ? `/bestellen?artikel=${m[1]}` : "/bestellen");
+  }, [isAbteilung, abteilungErlaubt, pathname, router]);
 
   useEffect(() => {
     if (!loading && !session && configOk) {
@@ -47,6 +57,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           Abmelden
         </button>
       </Shell>
+    );
+  }
+
+  if (isAbteilung) {
+    if (!abteilungErlaubt)
+      return (
+        <Shell>
+          <Loading />
+        </Shell>
+      );
+    return (
+      <LagerProvider>
+        <div className="min-h-dvh pb-28 md:pb-10">
+          <AbteilungHeader />
+          <main className="mx-auto max-w-4xl px-3 py-4 md:px-6 md:py-6">
+            <Suspense fallback={<Loading />}>{children}</Suspense>
+          </main>
+          <AbteilungBottomNav />
+        </div>
+      </LagerProvider>
     );
   }
 
