@@ -58,6 +58,8 @@ export type Lager = {
   articleById: Map<string, Article>;
   variantById: Map<string, Variant>;
   ablaufMonate: number;
+  /** offene Positionen aus Bestellungen von Lackebene/NEO */
+  offeneAnfragen: number;
 };
 
 export type Warnung = { article: Article; variant: Variant; ampel: Ampel };
@@ -161,6 +163,10 @@ export async function loadLager(): Promise<Lager> {
   );
 
   const ablauf = settings.find((s) => s.key === "ablauf_warnung_monate");
+  const { count: offeneAnfragen } = await supabase
+    .from("request_items")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "offen");
   return {
     categories,
     units: unitList,
@@ -168,6 +174,7 @@ export async function loadLager(): Promise<Lager> {
     articleById: new Map(articles.map((a) => [a.id, a])),
     variantById,
     ablaufMonate: ablauf ? num(ablauf.value) || 3 : 3,
+    offeneAnfragen: offeneAnfragen || 0,
   };
 }
 

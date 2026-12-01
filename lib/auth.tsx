@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import type { Session } from "@supabase/supabase-js";
 import { supabase, configOk } from "./supabase";
 
-export type Profile = { id: string; username: string; display_name: string; role: "lager" | "leitung" };
+export type Profile = { id: string; username: string; display_name: string; role: "lager" | "leitung" | "abteilung" };
 
 type AuthState = {
   session: Session | null;
@@ -12,6 +12,7 @@ type AuthState = {
   loading: boolean;
   profileError: string | null;
   isLeitung: boolean;
+  isAbteilung: boolean;
   signOut: () => Promise<void>;
 };
 
@@ -21,6 +22,7 @@ const AuthCtx = createContext<AuthState>({
   loading: true,
   profileError: null,
   isLeitung: false,
+  isAbteilung: false,
   signOut: async () => {},
 });
 
@@ -84,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthCtx.Provider
-      value={{ session, profile, loading, profileError, isLeitung: profile?.role === "leitung", signOut }}
+      value={{ session, profile, loading, profileError, isLeitung: profile?.role === "leitung", isAbteilung: profile?.role === "abteilung", signOut }}
     >
       {children}
     </AuthCtx.Provider>
