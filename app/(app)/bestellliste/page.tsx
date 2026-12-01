@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useLager } from "@/lib/lager-context";
-import { getWarnungen, variantLabel, Warnung } from "@/lib/data";
+import { getWarnungen, variantLabel, Warnung, inPacks, packLabel } from "@/lib/data";
 import { bestellVorschlag } from "@/lib/ampel";
 import { fmtDate, fmtNum, fmtShort, parseNum } from "@/lib/format";
 import { markBestellt, unmarkBestellt } from "@/lib/order";
@@ -24,18 +24,25 @@ export default function BestelllistePage() {
   useEffect(() => {
     setMenge((prev) => {
       const next = { ...prev };
-      for (const w of warn) if (next[w.variant.id] === undefined) next[w.variant.id] = String(bestellVorschlag(w.variant.stock, w.variant.min_stock));
+      for (const w of warn) if (next[w.variant.id] === undefined) next[w.variant.id] = String(vorschlag(w));
       return next;
     });
   }, [warn]);
 
+  /** Vorschlag; bei hinterlegter Verpackung auf ganze Kartons aufgerundet */
+  function vorschlag(w: Warnung) {
+    const v = bestellVorschlag(w.variant.stock, w.variant.min_stock);
+    const p = w.article.pack_size;
+    return p ? Math.ceil(v / p) * p : v;
+  }
   const enthalten = (w: Warnung) => (aus[w.variant.id] === undefined ? !w.variant.mark : !aus[w.variant.id]);
   const auswahl = warn.filter(enthalten);
 
   function zeile(w: Warnung) {
     const vl = variantLabel(w.variant);
-    const m = parseNum(menge[w.variant.id]) ?? bestellVorschlag(w.variant.stock, w.variant.min_stock);
-    let t = `• ${fmtNum(m)} ${w.article.unit.name} – ${w.article.name}${vl ? " (" + vl + ")" : ""} – Nr. ${w.article.article_no}`;
+    const m = parseNum(menge[w.variant.id]) ?? vorschlag(w);
+    const kartons = w.article.pack_size ? ` (${inPacks(w.article, m).replace("= ", "")} à ${fmtNum(w.article.pack_size)})` : "";
+    let t = `• ${fmtNum(m)} ${w.article.unit.name}${kartons} – ${w.article.name}${vl ? " (" + vl + ")" : ""} – Nr. ${w.article.article_no}`;
     if (w.article.supplier) t += ` – Lieferant: ${w.article.supplier}`;
     if (w.article.supplier_no) t += `, Best.-Nr. ${w.article.supplier_no}`;
     return t;
@@ -64,8 +71,8 @@ export default function BestelllistePage() {
       y,
       ["Menge", "Einheit", "Artikel", "Farbe/Größe", "Art.-Nr.", "Bestand", "Min.", "Lieferant", "Best.-Nr."],
       auswahl.map((w) => [
-        fmtNum(parseNum(menge[w.variant.id]) ?? bestellVorschlag(w.variant.stock, w.variant.min_stock)),
-        w.article.unit.name,
+        fmtNum(parseNum(menge[w.variant.id]) ?? vorschlag(w)),
+        w.article.unit.name + (w.article.pack_size ? `\n(${inPacks(w.article, parseNum(menge[w.variant.id]) ?? vorschlag(w)).replace("= ", "")})` : ""),
         w.article.name,
         variantLabel(w.variant),
         w.article.article_no,
@@ -151,6 +158,11 @@ export default function BestelllistePage() {
                       />
                       <span>{w.article.unit.name}</span>
                     </label>
+                    {w.article.pack_size && (
+                      <span className="hint w-full">
+                        {inPacks(w.article, parseNum(menge[w.variant.id]) ?? 0)} ({packLabel(w.article)})
+                      </span>
+                    )}
                     <div className="ml-auto">
                       {w.variant.mark ? (
                         <div className="text-right">
