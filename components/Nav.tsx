@@ -16,6 +16,7 @@ export const ALL_PAGES: NavItem[] = [
   { href: "/ausgabe", label: "Ausgabe", icon: "⬆️", desc: "Ware wird ausgegeben" },
   { href: "/scannen", label: "Scannen", icon: "📷", desc: "QR-Code am Regal scannen" },
   { href: "/bestellliste", label: "Bestellliste", icon: "🛒", desc: "Was muss bestellt werden?" },
+  { href: "/anfragen", label: "Anfragen", icon: "📥", desc: "Bestellungen von Lackebene und NEO" },
   { href: "/artikel/neu", label: "Neuer Artikel", icon: "➕", desc: "Artikel anlegen" },
   { href: "/verlauf", label: "Verlauf", icon: "🕘", desc: "Alle Buchungen" },
   { href: "/inventur", label: "Inventur", icon: "📋", desc: "Bestand zählen" },
@@ -30,6 +31,11 @@ export const ALL_PAGES: NavItem[] = [
 function useWarnCount() {
   const { lager } = useLager();
   return getWarnungen(lager).filter((w) => !w.variant.mark).length + getAblaufWarnungen(lager).length;
+}
+
+function useAnfragenCount() {
+  const { lager } = useLager();
+  return lager?.offeneAnfragen || 0;
 }
 
 function isActive(pathname: string, href: string) {
@@ -50,6 +56,7 @@ export function Header() {
   const { profile, isLeitung } = useAuth();
   const pathname = usePathname();
   const warn = useWarnCount();
+  const anfragen = useAnfragenCount();
   const items = ALL_PAGES.filter((p) => !p.leitung || isLeitung).filter((p) => p.href !== "/artikel/neu");
 
   return (
@@ -76,6 +83,7 @@ export function Header() {
             >
               {p.label}
               {p.href === "/bestellliste" && <Badge n={warn} />}
+              {p.href === "/anfragen" && <Badge n={anfragen} />}
             </Link>
           ))}
         </div>
@@ -87,6 +95,7 @@ export function Header() {
 export function BottomNav() {
   const pathname = usePathname();
   const warn = useWarnCount();
+  const anfragen = useAnfragenCount();
   const items = [
     { href: "/", label: "Start", icon: "🏠" },
     { href: "/lager", label: "Lager", icon: "📦" },
@@ -112,6 +121,11 @@ export function BottomNav() {
             >
               <span className="text-2xl leading-none">{it.icon}</span>
               <span className="mt-1">{it.label}</span>
+              {it.href === "/menue" && anfragen > 0 && (
+                <span className="absolute right-3 top-1.5 inline-flex min-w-[22px] items-center justify-center rounded-full bg-blau px-1.5 text-xs font-extrabold text-white">
+                  {anfragen}
+                </span>
+              )}
               {it.href === "/bestellliste" && warn > 0 && (
                 <span className="absolute right-3 top-1.5 inline-flex min-w-[22px] items-center justify-center rounded-full bg-rot px-1.5 text-xs font-extrabold text-white">
                   {warn > 99 ? "99+" : warn}

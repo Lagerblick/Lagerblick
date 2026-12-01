@@ -22,6 +22,7 @@ export type Buchung = {
   category_name: string;
   unit_name: string;
   expiry_date: string | null;
+  abteilung?: string | null;
 };
 
 const ART_STYLE: Record<string, string> = {
@@ -58,6 +59,7 @@ export function BuchungList({ rows, showArticle = true }: { rows: Buchung[]; sho
                 <div className="hint mt-0.5">
                   von <b className="text-gray-800">{b.user_name}</b>
                   {b.shift ? ` · Schicht ${b.shift}` : ""}
+                  {b.abteilung ? ` · für ${b.abteilung}` : ""}
                   {b.expiry_date ? ` · Charge ${fmtDay(b.expiry_date)}` : ""}
                 </div>
                 {b.reason && <div className="mt-0.5 text-sm font-semibold text-[#7a4b00]">Begründung: {b.reason}</div>}

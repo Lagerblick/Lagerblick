@@ -7,23 +7,25 @@ import { useLager } from "@/lib/lager-context";
 import { fmtNum } from "@/lib/format";
 import { AmpelBadge } from "./Ampel";
 
-export function ArticleRow({ a, onClick, href }: { a: Article; onClick?: () => void; href?: string }) {
+export function ArticleRow({ a, onClick, href, hideStock }: { a: Article; onClick?: () => void; href?: string; hideStock?: boolean }) {
   const inner = (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
         <div className="truncate text-lg font-bold text-vw">{a.name}</div>
         <div className="hint truncate">
           Nr. {a.article_no} · {a.category.name}
-          {a.location ? ` · ${a.location}` : ""}
+          {a.location && !hideStock ? ` · ${a.location}` : ""}
           {a.archived ? " · archiviert" : ""}
         </div>
       </div>
+      {!hideStock && (
       <div className="flex shrink-0 flex-col items-end gap-1">
         <span className="font-bold">
           {fmtNum(a.stock)} {a.unit.name}
         </span>
         {a.ampel !== "ok" && <AmpelBadge ampel={a.ampel} short />}
       </div>
+      )}
     </div>
   );
   const cls = "block w-full rounded-xl border-2 border-gray-200 bg-white p-3 text-left hover:border-blau min-h-[64px]";
@@ -47,12 +49,14 @@ export function ArticleSearch({
   autoFocus,
   placeholder = "Artikelnummer oder Bezeichnung …",
   includeArchived = false,
+  hideStock = false,
 }: {
   onPick?: (a: Article) => void;
   linkTo?: (a: Article) => string;
   autoFocus?: boolean;
   placeholder?: string;
   includeArchived?: boolean;
+  hideStock?: boolean;
 }) {
   const { lager } = useLager();
   const [q, setQ] = useState("");
@@ -80,6 +84,7 @@ export function ArticleSearch({
             <ArticleRow
               key={a.id}
               a={a}
+              hideStock={hideStock}
               href={linkTo ? linkTo(a) : undefined}
               onClick={
                 onPick

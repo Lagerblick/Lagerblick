@@ -12,12 +12,14 @@ export function VariantPicker({
   variantId,
   onColor,
   onVariant,
+  hideStock = false,
 }: {
   article: Article;
   color: string | null;
   variantId: string | null;
   onColor: (c: string | null) => void;
   onVariant: (v: Variant | null) => void;
+  hideStock?: boolean;
 }) {
   const vars = article.variants;
   const colors = article.has_colors ? uniqueSorted(vars.map((v) => v.color), compareColor) : [];
@@ -62,10 +64,12 @@ export function VariantPicker({
                   }}
                 >
                   <span>{c}</span>
-                  <span className="flex items-center gap-1 text-xs font-semibold opacity-80">
-                    {amp !== "ok" && <AmpelIcon ampel={amp} size={12} />}
-                    {fmtNum(colorStock(c))}
-                  </span>
+                  {!hideStock && (
+                    <span className="flex items-center gap-1 text-xs font-semibold opacity-80">
+                      {amp !== "ok" && <AmpelIcon ampel={amp} size={12} />}
+                      {fmtNum(colorStock(c))}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -87,10 +91,12 @@ export function VariantPicker({
                 onClick={() => onVariant(v)}
               >
                 <span>{v.size}</span>
-                <span className="flex items-center gap-1 text-xs font-semibold opacity-80">
-                  {v.ampel !== "ok" && <AmpelIcon ampel={v.ampel} size={12} />}
-                  {fmtNum(v.stock)}
-                </span>
+                {!hideStock && (
+                  <span className="flex items-center gap-1 text-xs font-semibold opacity-80">
+                    {v.ampel !== "ok" && <AmpelIcon ampel={v.ampel} size={12} />}
+                    {fmtNum(v.stock)}
+                  </span>
+                )}
               </button>
             ))}
           </div>
