@@ -1,0 +1,194 @@
+@import "tailwindcss";
+
+@theme {
+  --color-vw: #001e50;
+  --color-vw-2: #0b2f6b;
+  --color-vw-3: #e8eef7;
+  --color-blau: #0072ce;
+  --color-rot: #e30613;
+  --color-a-gelb: #ffd100;
+  --color-a-orange: #ef6c00;
+  --color-a-rot: #8f1111;
+  --color-a-ok: #1d7a3a;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: #f1f3f6;
+}
+body {
+  color: #111827;
+  background: #f1f3f6;
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Streifen wie im 53B-Logo */
+.stripes {
+  height: 10px;
+  background: linear-gradient(to bottom, var(--color-blau) 0 4px, transparent 4px 6px, var(--color-rot) 6px 10px);
+}
+.stripes-thin {
+  height: 6px;
+  background: linear-gradient(to bottom, var(--color-blau) 0 2px, transparent 2px 3px, var(--color-rot) 3px 6px);
+}
+
+/* Karten */
+.card {
+  background: #fff;
+  border: 1px solid #dde2ea;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+/* Knöpfe – groß genug für Arbeitshandschuhe */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  text-align: center;
+  border: 2px solid transparent;
+  user-select: none;
+  transition: transform 0.05s, background-color 0.15s;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.btn-primary {
+  background: var(--color-vw);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--color-vw-2);
+}
+.btn-secondary {
+  background: #fff;
+  color: var(--color-vw);
+  border-color: #b8c3d6;
+}
+.btn-secondary:hover {
+  background: var(--color-vw-3);
+}
+.btn-danger {
+  background: #fff;
+  color: #9b1c1c;
+  border-color: #e7b4b4;
+}
+.btn-big {
+  min-height: 88px;
+  font-size: 1.35rem;
+  border-radius: 16px;
+}
+.btn-small {
+  min-height: 42px;
+  padding: 6px 12px;
+  font-size: 0.95rem;
+}
+.btn-eingang {
+  background: var(--color-vw);
+  color: #fff;
+}
+.btn-eingang:hover {
+  background: var(--color-vw-2);
+}
+.btn-ausgabe {
+  background: #005aa6;
+  color: #fff;
+}
+.btn-ausgabe:hover {
+  background: #004c8c;
+}
+
+/* Auswahl-Knöpfe (Farbe, Größe, Schicht) */
+.pick {
+  min-height: 60px;
+  min-width: 64px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 2px solid #b8c3d6;
+  background: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--color-vw);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.pick[aria-pressed="true"] {
+  background: var(--color-vw);
+  border-color: var(--color-vw);
+  color: #fff;
+}
+.pick:disabled {
+  opacity: 0.4;
+}
+
+/* Eingabefelder */
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 2px solid #c5cedc;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 1.1rem;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-blau);
+  box-shadow: 0 0 0 3px rgba(0, 114, 206, 0.2);
+}
+textarea.input {
+  min-height: 80px;
+}
+.label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #1f2a44;
+}
+.hint {
+  font-size: 0.9rem;
+  color: #5b6577;
+}
+
+/* Tabellen */
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.tbl th {
+  text-align: left;
+  font-weight: 700;
+  color: #1f2a44;
+  background: #eef1f6;
+  padding: 8px;
+  border-bottom: 1px solid #d5dbe5;
+  white-space: nowrap;
+}
+.tbl td {
+  padding: 8px;
+  border-bottom: 1px solid #e6e9ef;
+  vertical-align: top;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
