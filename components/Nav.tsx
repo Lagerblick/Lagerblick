@@ -53,7 +53,7 @@ function Badge({ n }: { n: number }) {
 }
 
 export function Header() {
-  const { profile, isLeitung } = useAuth();
+  const { profile, isLeitung, signOut } = useAuth();
   const pathname = usePathname();
   const warn = useWarnCount();
   const anfragen = useAnfragenCount();
@@ -68,6 +68,9 @@ export function Header() {
         <div className="text-right text-sm leading-tight">
           <div className="text-white/70">Angemeldet:</div>
           <div className="font-bold">{profile?.display_name || "…"}</div>
+          <button className="mt-0.5 text-white/80 underline hover:text-white" onClick={signOut}>
+            Abmelden
+          </button>
         </div>
       </div>
       <div className="stripes" />
