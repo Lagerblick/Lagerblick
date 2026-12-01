@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase, errText } from "@/lib/supabase";
 import { useLager } from "@/lib/lager-context";
-import { parseNum, fmtDay } from "@/lib/format";
+import { parseNum, fmtDay, fmtNum } from "@/lib/format";
 import { compareColor, compareSize, uniqueSorted } from "@/lib/sizes";
 import { ChipInput } from "@/components/ChipInput";
 import { QuickAdd } from "@/components/QuickAdd";
@@ -29,6 +29,8 @@ export default function NeuerArtikelPage() {
   const [supplier, setSupplier] = useState("");
   const [supplierNo, setSupplierNo] = useState("");
   const [note, setNote] = useState("");
+  const [packName, setPackName] = useState("Karton");
+  const [packSize, setPackSize] = useState("");
   const [min, setMin] = useState("");
   const [anfang, setAnfang] = useState("");
   const [ablauf, setAblauf] = useState("");
@@ -73,6 +75,7 @@ export default function NeuerArtikelPage() {
     if (!catId) return setError("Bitte eine Kategorie wählen.");
     if (!unitId) return setError("Bitte eine Einheit wählen.");
     if (price.trim() && parseNum(price) === null) return setError("Der Preis ist keine gültige Zahl.");
+    if (packSize.trim() && !((parseNum(packSize) ?? 0) > 0)) return setError("Der Inhalt pro Verpackung muss größer als 0 sein.");
 
     let variants: any[];
     if (!hasColors && !hasSizes) {
@@ -108,6 +111,8 @@ export default function NeuerArtikelPage() {
         price: price.trim() ? parseNum(price) : null,
         supplier,
         supplier_no: supplierNo,
+        pack_size: packSize.trim() ? parseNum(packSize) : null,
+        pack_name: packSize.trim() ? packName.trim() || "Karton" : null,
         note,
         variants,
       },
@@ -306,6 +311,18 @@ export default function NeuerArtikelPage() {
           <Field label="Lagerplatz" hint="z. B. Regal 3, Fach B">
             <input className="input" value={location} onChange={(e) => setLocation(e.target.value)} />
           </Field>
+          <div>
+            <span className="label">Verpackung (z. B. Karton)</span>
+            <div className="grid grid-cols-2 gap-3">
+              <input className="input" value={packName} onChange={(e) => setPackName(e.target.value)} placeholder="Karton" aria-label="Name der Verpackung" />
+              <input className="input" inputMode="decimal" value={packSize} onChange={(e) => setPackSize(e.target.value)} placeholder="Inhalt, z. B. 50" aria-label="Inhalt pro Verpackung" />
+            </div>
+            <span className="hint mt-1 block">
+              {parseNum(packSize)
+                ? `1 ${packName || "Karton"} = ${fmtNum(parseNum(packSize))} ${lager?.units.find((u) => u.id === unitId)?.name || "Einheiten"}. Beim Eingang kann man dann einfach in ${packName || "Karton"} buchen.`
+                : "Leer lassen, wenn es keine feste Verpackungsgröße gibt."}
+            </span>
+          </div>
           <Field label="Preis pro Einheit (€)">
             <input className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="z. B. 3,49" />
           </Field>
