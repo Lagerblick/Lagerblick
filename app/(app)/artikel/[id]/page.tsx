@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase, errText } from "@/lib/supabase";
 import { useLager } from "@/lib/lager-context";
-import { Article, Variant, variantLabel } from "@/lib/data";
+import { Article, Variant, variantLabel, packLabel, inPacks } from "@/lib/data";
 import { fmtDay, fmtEuro, fmtNum, fmtShort, parseNum, todayBerlin } from "@/lib/format";
 import { compareColor, compareSize, uniqueSorted } from "@/lib/sizes";
 import { markBestellt, unmarkBestellt } from "@/lib/order";
@@ -98,6 +98,7 @@ export default function ArtikelPage() {
             <div className="text-3xl font-extrabold">
               {fmtNum(article.stock)} <span className="text-base font-semibold">{article.unit.name}</span>
             </div>
+            {article.pack_size && <div className="hint">{inPacks(article, article.stock)}</div>}
             <div className="mt-1">
               <AmpelBadge ampel={article.ampel} />
             </div>
@@ -180,6 +181,12 @@ export default function ArtikelPage() {
       <section className="card">
         <h2 className="mb-3 text-lg font-extrabold text-vw">Daten</h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+          {article.pack_size && (
+            <>
+              <dt className="text-gray-600">Verpackung</dt>
+              <dd className="font-semibold">{packLabel(article)}</dd>
+            </>
+          )}
           <dt className="text-gray-600">Preis pro Einheit</dt>
           <dd className="font-semibold">{article.price !== null ? fmtEuro(article.price) : "ohne Preis"}</dd>
           {article.supplier && (
