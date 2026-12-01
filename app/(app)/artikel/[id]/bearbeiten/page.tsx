@@ -34,6 +34,8 @@ export default function BearbeitenPage() {
         price: article.price !== null ? String(article.price).replace(".", ",") : "",
         supplier: article.supplier || "",
         supplier_no: article.supplier_no || "",
+        pack_name: article.pack_name || "Karton",
+        pack_size: article.pack_size ? String(article.pack_size).replace(".", ",") : "",
         note: article.note || "",
       });
       const m: Record<string, string> = {};
@@ -55,6 +57,7 @@ export default function BearbeitenPage() {
     if (!f.article_no.trim()) return setErr("Bitte eine Artikelnummer eingeben.");
     if (!f.name.trim()) return setErr("Bitte einen Klartext eingeben.");
     if (f.price.trim() && parseNum(f.price) === null) return setErr("Der Preis ist keine gültige Zahl.");
+    if (f.pack_size.trim() && !((parseNum(f.pack_size) ?? 0) > 0)) return setErr("Der Inhalt pro Verpackung muss größer als 0 sein.");
     if (filterWechsel && article!.stock !== 0)
       return setErr("Wechsel von/zu Filter/Atemschutz geht nur bei Bestand 0 (wegen der Ablaufdaten).");
     for (const [vid, val] of Object.entries(mins)) {
@@ -74,6 +77,8 @@ export default function BearbeitenPage() {
         price: f.price.trim() ? parseNum(f.price) : null,
         supplier: f.supplier.trim() || null,
         supplier_no: f.supplier_no.trim() || null,
+        pack_size: f.pack_size.trim() ? parseNum(f.pack_size) : null,
+        pack_name: f.pack_size.trim() ? f.pack_name.trim() || "Karton" : null,
         note: f.note.trim() || null,
         updated_at: new Date().toISOString(),
       })
@@ -158,6 +163,14 @@ export default function BearbeitenPage() {
         <Field label="Lagerplatz">
           <input className="input" value={f.location} onChange={(e) => set("location", e.target.value)} />
         </Field>
+        <div>
+          <span className="label">Verpackung (z. B. Karton)</span>
+          <div className="grid grid-cols-2 gap-3">
+            <input className="input" value={f.pack_name} onChange={(e) => set("pack_name", e.target.value)} placeholder="Karton" aria-label="Name der Verpackung" />
+            <input className="input" inputMode="decimal" value={f.pack_size} onChange={(e) => set("pack_size", e.target.value)} placeholder="Inhalt, z. B. 50" aria-label="Inhalt pro Verpackung" />
+          </div>
+          <span className="hint mt-1 block">Inhalt in {article.unit.name}. Leer lassen = keine feste Verpackungsgröße.</span>
+        </div>
         <Field label="Preis pro Einheit (€)">
           <input className="input" inputMode="decimal" value={f.price} onChange={(e) => set("price", e.target.value)} />
         </Field>
