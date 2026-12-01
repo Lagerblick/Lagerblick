@@ -1,7 +1,7 @@
 import { supabase, fetchAll } from "./supabase";
 import { Ampel, ampelFor, worst, AMPEL_RANG } from "./ampel";
 import { compareColor, compareSize } from "./sizes";
-import { addMonthsDay, todayBerlin } from "./format";
+import { addMonthsDay, fmtNum, todayBerlin } from "./format";
 
 export type Category = { id: string; name: string; has_expiry: boolean; sort: number; archived: boolean };
 export type Unit = { id: string; name: string; archived: boolean };
@@ -34,6 +34,10 @@ export type Article = {
   supplier: string | null;
   supplier_no: string | null;
   note: string | null;
+  /** Inhalt einer Verpackung (z. B. 50 Stück pro Karton) */
+  pack_size: number | null;
+  /** Name der Verpackung (z. B. Karton) */
+  pack_name: string | null;
   archived: boolean;
   created_at: string;
   category: Category;
@@ -136,6 +140,8 @@ export async function loadLager(): Promise<Lager> {
     const art: Article = {
       ...a,
       price: a.price === null || a.price === undefined ? null : num(a.price),
+      pack_size: a.pack_size === null || a.pack_size === undefined || num(a.pack_size) <= 0 ? null : num(a.pack_size),
+      pack_name: a.pack_name || null,
       category,
       unit: unitById.get(a.unit_id) || { id: a.unit_id, name: "", archived: false },
       allVariants: all,
@@ -227,6 +233,24 @@ export const ART_TEXT: Record<string, string> = {
   ausgabe: "Ausgabe",
   korrektur: "Korrektur",
 };
+
+/** Name der Verpackung, z. B. "Karton" */
+export function packName(a: { pack_name: string | null }) {
+  return a.pack_name || "Karton";
+}
+
+/** "Karton à 50 Stück" */
+export function packLabel(a: Article) {
+  if (!a.pack_size) return "";
+  return `${packName(a)} à ${fmtNum(a.pack_size)} ${a.unit.name}`;
+}
+
+/** Menge in Verpackungen, z. B. "= 2 Karton" (leer, wenn keine Verpackung hinterlegt) */
+export function inPacks(a: Article, qty: number) {
+  if (!a.pack_size) return "";
+  const n = Math.round((qty / a.pack_size) * 100) / 100;
+  return `= ${fmtNum(n)} ${packName(a)}`;
+}
 
 export function schichtText(s: number | null | undefined) {
   return s ? `Schicht ${s}` : "ohne Angabe";
