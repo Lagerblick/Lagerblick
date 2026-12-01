@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useLager } from "@/lib/lager-context";
 import { useQuery } from "@/lib/useQuery";
 import { loadRecent } from "@/lib/recent";
-import { Article, Variant, variantLabel, num } from "@/lib/data";
+import { Article, Variant, variantLabel, num, packName, inPacks } from "@/lib/data";
 import { ampelFor } from "@/lib/ampel";
 import { fmtDay, fmtNum, fmtShort, parseNum, todayBerlin } from "@/lib/format";
 import { ArticleSearch } from "./ArticleSearch";
@@ -48,6 +48,7 @@ export default function BookingForm({ art }: { art: Art }) {
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const [recent, setRecent] = useState<{ zuletzt: string[]; haeufig: string[] }>({ zuletzt: [], haeufig: [] });
   const [initDone, setInitDone] = useState(false);
+  const [inPack, setInPack] = useState(false);
 
   const article = articleId && lager ? lager.articleById.get(articleId) || null : null;
   const variant = variantId && lager ? lager.variantById.get(variantId) || null : null;
@@ -94,6 +95,8 @@ export default function BookingForm({ art }: { art: Art }) {
     setColor(auto?.color ?? null);
     setVariantId(auto?.id ?? null);
     setMenge(art === "korrektur" && auto ? String(auto.stock).replace(".", ",") : "1");
+    // Beim Eingang standardmäßig in Kartons buchen, wenn hinterlegt
+    setInPack(art === "eingang" && !!a.pack_size);
   }
 
   function reset(keepArticle: boolean) {
@@ -114,7 +117,10 @@ export default function BookingForm({ art }: { art: Art }) {
 
   const batchesMitBestand = useMemo(() => (variant ? variant.batches.filter((b) => b.stock > 0) : []), [variant]);
   const vorschlag = batchesMitBestand[0] || null;
-  const mengeNum = parseNum(menge);
+  const packAktiv = !!article?.pack_size && art !== "korrektur" && inPack;
+  const mengeEingabe = parseNum(menge);
+  // Tatsächliche Menge in der Grundeinheit (bei Kartons: Anzahl × Inhalt)
+  const mengeNum = mengeEingabe === null ? null : packAktiv ? Math.round(mengeEingabe * article!.pack_size! * 100) / 100 : mengeEingabe;
   const bestand = variant?.stock ?? 0;
 
   // Bei Korrektur: aktueller Bestand der gewählten Charge/Variante vorbelegen
@@ -416,7 +422,25 @@ export default function BookingForm({ art }: { art: Art }) {
                     <span className="label">
                       {art === "korrektur" ? "Tatsächlicher Bestand (gezählt)" : "Menge"}
                     </span>
-                    <MengeInput value={menge} onChange={setMenge} unit={article.unit.name} />
+                    {article.pack_size && art !== "korrektur" && (
+                      <div className="mb-2 grid grid-cols-2 gap-2">
+                        <button type="button" className="pick !min-h-[48px] text-base" aria-pressed={!inPack} onClick={() => setInPack(false)}>
+                          in {article.unit.name}
+                        </button>
+                        <button type="button" className="pick !min-h-[48px] text-base" aria-pressed={inPack} onClick={() => setInPack(true)}>
+                          in {packName(article)} (à {fmtNum(article.pack_size)})
+                        </button>
+                      </div>
+                    )}
+                    <MengeInput value={menge} onChange={setMenge} unit={packAktiv ? packName(article) : article.unit.name} />
+                    {packAktiv && mengeNum !== null && (
+                      <p className="mt-1 font-semibold text-vw">
+                        = {fmtNum(mengeNum)} {article.unit.name}
+                      </p>
+                    )}
+                    {!packAktiv && article.pack_size && art !== "korrektur" && mengeNum !== null && mengeNum > 0 && (
+                      <p className="hint mt-1">{inPacks(article, mengeNum)}</p>
+                    )}
                     {art === "korrektur" && mengeNum !== null && (
                       <p className="hint mt-1">
                         Im System:{" "}
