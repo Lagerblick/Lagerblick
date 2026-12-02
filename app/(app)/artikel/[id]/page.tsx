@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase, errText } from "@/lib/supabase";
 import { useLager } from "@/lib/lager-context";
-import { Article, Variant, variantLabel, packLabel, inPacks } from "@/lib/data";
+import { Article, Variant, variantLabel, packLabel, inPacks, grenzenText } from "@/lib/data";
 import { fmtDay, fmtEuro, fmtNum, fmtShort, parseNum, todayBerlin } from "@/lib/format";
 import { compareColor, compareSize, uniqueSorted } from "@/lib/sizes";
 import { markBestellt, unmarkBestellt } from "@/lib/order";
@@ -260,8 +260,9 @@ function VariantLine({
         <div>
           {showLabel && label && <div className="font-extrabold text-vw">{label}</div>}
           <div>
-            Bestand <b>{fmtNum(v.stock)} {unit}</b> · Mindestbestand {fmtNum(v.min_stock)}
+            Bestand <b>{fmtNum(v.stock)} {unit}</b>
           </div>
+          <div className="hint">{grenzenText(v)}</div>
         </div>
         <AmpelBadge ampel={v.ampel} />
       </div>

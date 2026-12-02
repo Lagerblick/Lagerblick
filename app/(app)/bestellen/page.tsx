@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase, errText } from "@/lib/supabase";
 import { useLager } from "@/lib/lager-context";
 import { useQuery } from "@/lib/useQuery";
 import { Article, Variant, variantLabel, packName } from "@/lib/data";
 import { fmtNum, parseNum } from "@/lib/format";
-import { ArticleRow, ArticleSearch } from "@/components/ArticleSearch";
+import { ArticleBrowser } from "@/components/ArticleBrowser";
 import { VariantPicker, autoVariant } from "@/components/VariantPicker";
 import { ErrorBox, Loading, MengeInput, OkBox, PageTitle } from "@/components/ui";
 
@@ -33,7 +33,6 @@ export default function BestellenPage() {
   const { params, ready } = useQuery();
 
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [cat, setCat] = useState<string | null>(null);
   const [articleId, setArticleId] = useState<string | null>(null);
   const [color, setColor] = useState<string | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
@@ -55,6 +54,7 @@ export default function BestellenPage() {
   const variant = variantId && lager ? lager.variantById.get(variantId) || null : null;
 
   function pick(a: Article) {
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     setArticleId(a.id);
     const auto = autoVariant(a);
     setColor(auto?.color ?? null);
@@ -106,10 +106,6 @@ export default function BestellenPage() {
     setOk(`Bestellung Nr. ${data} wurde an das Lager geschickt.`);
   }
 
-  const katArtikel = useMemo(
-    () => (lager && cat ? lager.articles.filter((a) => !a.archived && a.category_id === cat) : []),
-    [lager, cat]
-  );
 
   if (loading && !lager) return <Loading />;
 
@@ -118,31 +114,16 @@ export default function BestellenPage() {
       <PageTitle title="Beim Lager bestellen" sub="Artikel suchen, Menge eintragen, in den Warenkorb legen und abschicken." />
       <OkBox text={ok} />
       <ErrorBox text={err} />
+      {cart.length > 0 && (
+        <a href="#warenkorb" className="btn btn-secondary w-full">
+          🛒 Warenkorb ({cart.length}) – zum Abschicken ↓
+        </a>
+      )}
 
       {/* Artikel wählen */}
       {!article ? (
-        <div className="card space-y-4">
-          <ArticleSearch onPick={pick} hideStock />
-          <div>
-            <span className="label">Oder nach Kategorie</span>
-            <div className="flex flex-wrap gap-2">
-              {lager?.categories
-                .filter((c) => !c.archived)
-                .map((c) => (
-                  <button key={c.id} className="pick !min-h-[48px]" aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? null : c.id)}>
-                    {c.name}
-                  </button>
-                ))}
-            </div>
-          </div>
-          {cat && (
-            <div className="space-y-2">
-              {katArtikel.length === 0 && <p className="hint">Keine Artikel in dieser Kategorie.</p>}
-              {katArtikel.map((a) => (
-                <ArticleRow key={a.id} a={a} hideStock onClick={() => pick(a)} />
-              ))}
-            </div>
-          )}
+        <div className="card">
+          <ArticleBrowser onPick={pick} hideStock />
         </div>
       ) : (
         <div className="card space-y-4">
@@ -199,7 +180,7 @@ export default function BestellenPage() {
       )}
 
       {/* Warenkorb */}
-      <div className="card">
+      <div className="card" id="warenkorb">
         <h2 className="mb-3 text-lg font-extrabold text-vw">Warenkorb ({cart.length})</h2>
         {cart.length === 0 && <p className="hint">Noch leer.</p>}
         <div className="space-y-2">

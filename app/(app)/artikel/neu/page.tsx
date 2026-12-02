@@ -33,6 +33,8 @@ export default function NeuerArtikelPage() {
   const [packSize, setPackSize] = useState("");
   const [min, setMin] = useState("");
   const [anfang, setAnfang] = useState("");
+  const [orange, setOrange] = useState("");
+  const [rot, setRot] = useState("");
   const [ablauf, setAblauf] = useState("");
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [alleMin, setAlleMin] = useState("");
@@ -79,7 +81,13 @@ export default function NeuerArtikelPage() {
 
     let variants: any[];
     if (!hasColors && !hasSizes) {
-      variants = [{ min_stock: parseNum(min) ?? 0, anfang: parseNum(anfang) ?? 0, ablauf: ablauf || null }];
+      const m0 = parseNum(min) ?? 0;
+      const o0 = orange.trim() ? parseNum(orange) : null;
+      const r0 = rot.trim() ? parseNum(rot) : null;
+      if ((orange.trim() && o0 === null) || (rot.trim() && r0 === null)) return setError("Ampel-Grenzen müssen Zahlen sein.");
+      if ((r0 ?? 0) > (o0 ?? m0 / 2) || (o0 ?? m0 / 2) > m0)
+        return setError("Die Grenzen müssen so sein: Rot ≤ Orange ≤ Gelb (z. B. Gelb 250, Orange 150, Rot 100).");
+      variants = [{ min_stock: m0, warn_orange: o0, warn_rot: r0, anfang: parseNum(anfang) ?? 0, ablauf: ablauf || null }];
     } else {
       if (hasColors && colors.length === 0) return setError("Bitte mindestens eine Farbe eintragen.");
       if (hasSizes && sizes.length === 0) return setError("Bitte mindestens eine Größe eintragen.");
@@ -223,11 +231,17 @@ export default function NeuerArtikelPage() {
 
           {!hasColors && !hasSizes && (
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Mindestbestand" hint="0 = keine Bestell-Warnung">
+              <Field label="Mindestbestand (Gelb ab)" hint="0 = keine Bestell-Warnung">
                 <input className="input" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} />
               </Field>
               <Field label="Anfangsbestand" hint="Was jetzt im Lager liegt">
                 <input className="input" inputMode="decimal" value={anfang} onChange={(e) => setAnfang(e.target.value)} />
+              </Field>
+              <Field label="Orange ab (freiwillig)" hint={`leer = Hälfte: ${fmtNum((parseNum(min) ?? 0) / 2)}`}>
+                <input className="input" inputMode="decimal" value={orange} onChange={(e) => setOrange(e.target.value)} />
+              </Field>
+              <Field label="Rot ab (freiwillig)" hint="leer = erst bei 0">
+                <input className="input" inputMode="decimal" value={rot} onChange={(e) => setRot(e.target.value)} />
               </Field>
             </div>
           )}

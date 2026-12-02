@@ -61,6 +61,11 @@ export default function VerwaltungPage() {
                 if (error) fail(error);
                 else done(archived ? "Kategorie archiviert." : "Kategorie wieder aktiv.");
               }}
+              onDelete={async () => {
+                const { error } = await supabase.rpc("kategorie_loeschen", { p_id: c.id });
+                if (error) fail(error);
+                else done(`Kategorie „${c.name}“ gelöscht.`);
+              }}
             />
           ))}
         </div>
@@ -92,6 +97,11 @@ export default function VerwaltungPage() {
                 const { error } = await supabase.from("units").update({ archived }).eq("id", u.id);
                 if (error) fail(error);
                 else done(archived ? "Einheit archiviert." : "Einheit wieder aktiv.");
+              }}
+              onDelete={async () => {
+                const { error } = await supabase.rpc("einheit_loeschen", { p_id: u.id });
+                if (error) fail(error);
+                else done(`Einheit „${u.name}“ gelöscht.`);
               }}
             />
           ))}
@@ -145,12 +155,14 @@ function EditRow({
   info,
   onRename,
   onArchive,
+  onDelete,
 }: {
   name: string;
   archived: boolean;
   info?: string;
   onRename: (n: string) => Promise<void>;
   onArchive: (a: boolean) => Promise<void>;
+  onDelete?: () => Promise<void>;
 }) {
   const [edit, setEdit] = useState(false);
   const [val, setVal] = useState(name);
@@ -183,6 +195,14 @@ function EditRow({
             <button className="btn btn-secondary btn-small" onClick={() => onArchive(!archived)}>
               {archived ? "Aktivieren" : "Archivieren"}
             </button>
+            {onDelete && (
+              <button
+                className="btn btn-danger btn-small"
+                onClick={() => window.confirm(`„${name}“ löschen?`) && onDelete()}
+              >
+                Löschen
+              </button>
+            )}
           </span>
         </div>
       )}

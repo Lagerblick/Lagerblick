@@ -66,7 +66,7 @@ export default function StartPage() {
         ) : (
           <>
             <div className="mb-3 grid grid-cols-3 gap-2 text-center">
-              <Zaehler ampel="rot" n={anzahl.rot} text="Leer" />
+              <Zaehler ampel="rot" n={anzahl.rot} text="Dringend" />
               <Zaehler ampel="orange" n={anzahl.orange} text="Jetzt bestellen" />
               <Zaehler ampel="gelb" n={anzahl.gelb} text="Bald bestellen" />
             </div>

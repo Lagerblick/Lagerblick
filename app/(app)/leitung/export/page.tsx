@@ -262,7 +262,7 @@ function bestandRows(lager: Lager, d: Daten) {
         v.min_stock,
         a.price ?? "ohne Preis",
         a.price !== null ? Math.round(b * a.price * 100) / 100 : "ohne Preis",
-        AMPEL_TEXT[ampelFor(b, v.min_stock)],
+        AMPEL_TEXT[ampelFor(b, v.min_stock, v.warn_orange, v.warn_rot)],
       ]);
     }
   }
