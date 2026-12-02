@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useLager } from "@/lib/lager-context";
-import { searchArticles } from "@/lib/data";
+import { searchArticles, bestandText } from "@/lib/data";
 import { fmtNum } from "@/lib/format";
 import { AmpelBadge } from "@/components/Ampel";
 import { VariantMatrix } from "@/components/VariantMatrix";
@@ -93,7 +93,10 @@ export default function LagerPage() {
                   </div>
                   <div className="shrink-0 text-right">
                     <div className="text-lg font-extrabold">
-                      {fmtNum(a.stock)} <span className="text-sm font-semibold">{a.unit.name}</span>
+                      {bestandText(a, a.stock).gross}
+                      {bestandText(a, a.stock).klein && (
+                        <div className="hint font-normal">{bestandText(a, a.stock).klein}</div>
+                      )}
                     </div>
                     {!a.has_colors && !a.has_sizes && a.variants[0] && (
                       <div className="hint">Min. {fmtNum(a.variants[0].min_stock)}</div>

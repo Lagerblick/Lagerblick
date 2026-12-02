@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase, errText } from "@/lib/supabase";
 import { useLager } from "@/lib/lager-context";
-import { Article, Variant, variantLabel, packLabel, inPacks, grenzenText } from "@/lib/data";
+import { Article, Variant, variantLabel, packLabel, grenzenText, bestandText } from "@/lib/data";
 import { fmtDay, fmtEuro, fmtNum, fmtShort, parseNum, todayBerlin } from "@/lib/format";
 import { compareColor, compareSize, uniqueSorted } from "@/lib/sizes";
 import { markBestellt, unmarkBestellt } from "@/lib/order";
@@ -96,9 +96,9 @@ export default function ArtikelPage() {
           </div>
           <div className="text-right">
             <div className="text-3xl font-extrabold">
-              {fmtNum(article.stock)} <span className="text-base font-semibold">{article.unit.name}</span>
+              {bestandText(article, article.stock).gross}
             </div>
-            {article.pack_size && <div className="hint">{inPacks(article, article.stock)}</div>}
+            {bestandText(article, article.stock).klein && <div className="hint">{bestandText(article, article.stock).klein}</div>}
             <div className="mt-1">
               <AmpelBadge ampel={article.ampel} />
             </div>
@@ -254,13 +254,17 @@ function VariantLine({
   compact?: boolean;
 }) {
   const label = variantLabel(v);
+  const { lager } = useLager();
+  const art = lager?.articleById.get(v.article_id);
+  const bt = art ? bestandText(art, v.stock) : { gross: `${fmtNum(v.stock)} ${unit}`, klein: null };
   return (
     <div className={compact ? "rounded-xl border border-gray-200 p-2" : ""}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           {showLabel && label && <div className="font-extrabold text-vw">{label}</div>}
           <div>
-            Bestand <b>{fmtNum(v.stock)} {unit}</b>
+            Bestand <b>{bt.gross}</b>
+            {bt.klein && <span className="hint"> ({bt.klein.replace("= ", "")})</span>}
           </div>
           <div className="hint">{grenzenText(v)}</div>
         </div>

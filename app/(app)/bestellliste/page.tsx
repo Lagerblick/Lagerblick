@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useLager } from "@/lib/lager-context";
-import { getWarnungen, variantLabel, Warnung, inPacks, packLabel } from "@/lib/data";
+import { getWarnungen, variantLabel, Warnung, inPacks, packLabel, bestandText } from "@/lib/data";
 import { bestellVorschlag } from "@/lib/ampel";
 import { fmtDate, fmtNum, fmtShort, parseNum } from "@/lib/format";
 import { markBestellt, unmarkBestellt } from "@/lib/order";
@@ -132,7 +132,7 @@ export default function BestelllistePage() {
                           {vl && <span className="text-gray-700"> · {vl}</span>}
                         </Link>
                         <span className="hint block">
-                          Nr. {w.article.article_no} · Bestand {fmtNum(w.variant.stock)} · Min. {fmtNum(w.variant.min_stock)}
+                          Nr. {w.article.article_no} · Bestand {bestandText(w.article, w.variant.stock).gross} · Min. {fmtNum(w.variant.min_stock)}
                         </span>
                         {(w.article.supplier || w.article.supplier_no) && (
                           <span className="hint block">
