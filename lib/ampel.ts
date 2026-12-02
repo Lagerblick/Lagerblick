@@ -1,18 +1,20 @@
 export type Ampel = "rot" | "orange" | "gelb" | "ok";
 
 /**
- * Ampel aus Bestand und Mindestbestand:
- *  Rot    = Bestand 0 (Dringend – leer)
- *  Orange = Bestand ≤ Hälfte des Mindestbestands (Jetzt bestellen)
+ * Ampel aus Bestand und Grenzen:
  *  Gelb   = Bestand ≤ Mindestbestand (Bald bestellen)
- * Mindestbestand 0 = keine Bestell-Warnung für diesen Artikel.
+ *  Orange = Bestand ≤ Orange-Grenze (Standard: Hälfte des Mindestbestands)
+ *  Rot    = Bestand ≤ Rot-Grenze (Standard: 0) – Dringend
+ * Ohne Grenzen (alles 0/leer) = keine Bestell-Warnung für diesen Artikel.
  */
-export function ampelFor(stock: number, min: number): Ampel {
+export function ampelFor(stock: number, min: number, orange?: number | null, rot?: number | null): Ampel {
   const s = Number(stock || 0);
   const m = Number(min || 0);
-  if (m <= 0) return "ok";
-  if (s <= 0) return "rot";
-  if (s <= m / 2) return "orange";
+  const o = orange === null || orange === undefined ? m / 2 : Number(orange);
+  const r = rot === null || rot === undefined ? 0 : Number(rot);
+  if (m <= 0 && o <= 0 && r <= 0) return "ok";
+  if (s <= 0 || s <= r) return "rot";
+  if (s <= o) return "orange";
   if (s <= m) return "gelb";
   return "ok";
 }
@@ -20,7 +22,7 @@ export function ampelFor(stock: number, min: number): Ampel {
 export const AMPEL_RANG: Record<Ampel, number> = { rot: 3, orange: 2, gelb: 1, ok: 0 };
 
 export const AMPEL_TEXT: Record<Ampel, string> = {
-  rot: "Dringend – leer",
+  rot: "Dringend bestellen",
   orange: "Jetzt bestellen",
   gelb: "Bald bestellen",
   ok: "OK",

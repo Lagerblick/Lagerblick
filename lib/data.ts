@@ -14,6 +14,10 @@ export type Variant = {
   color: string | null;
   size: string | null;
   min_stock: number;
+  /** eigene Orange-Grenze (leer = Hälfte des Mindestbestands) */
+  warn_orange: number | null;
+  /** eigene Rot-Grenze (leer = 0) */
+  warn_rot: number | null;
   archived: boolean;
   stock: number;
   ampel: Ampel;
@@ -117,15 +121,19 @@ export async function loadLager(): Promise<Lager> {
   for (const v of vars) {
     const stock = stockBy.get(v.id) ?? 0;
     const min = num(v.min_stock);
+    const wo = v.warn_orange === null || v.warn_orange === undefined ? null : num(v.warn_orange);
+    const wr = v.warn_rot === null || v.warn_rot === undefined ? null : num(v.warn_rot);
     const variant: Variant = {
       id: v.id,
       article_id: v.article_id,
       color: v.color,
       size: v.size,
       min_stock: min,
+      warn_orange: wo,
+      warn_rot: wr,
       archived: !!v.archived,
       stock,
-      ampel: ampelFor(stock, min),
+      ampel: ampelFor(stock, min, wo, wr),
       mark: markBy.get(v.id) || null,
       batches: batchesBy.get(v.id) || [],
     };
@@ -257,6 +265,14 @@ export function inPacks(a: Article, qty: number) {
   if (!a.pack_size) return "";
   const n = Math.round((qty / a.pack_size) * 100) / 100;
   return `= ${fmtNum(n)} ${packName(a)}`;
+}
+
+/** "Gelb ≤ 250 · Orange ≤ 150 · Rot ≤ 100" */
+export function grenzenText(v: Variant) {
+  const o = v.warn_orange ?? v.min_stock / 2;
+  const r = v.warn_rot ?? 0;
+  if (v.min_stock <= 0 && o <= 0 && r <= 0) return "keine Bestell-Warnung";
+  return `Gelb ab ${fmtNum(v.min_stock)} · Orange ab ${fmtNum(o)} · Rot ab ${fmtNum(r)}`;
 }
 
 export function schichtText(s: number | null | undefined) {
