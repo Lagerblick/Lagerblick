@@ -11,10 +11,10 @@ import { loadRecent } from "@/lib/recent";
 import { Article, Variant, variantLabel, num, packName, inPacks } from "@/lib/data";
 import { ampelFor } from "@/lib/ampel";
 import { fmtDay, fmtNum, fmtShort, parseNum, todayBerlin } from "@/lib/format";
-import { ArticleSearch } from "./ArticleSearch";
+import { ArticleBrowser } from "./ArticleBrowser";
 import { VariantPicker, autoVariant } from "./VariantPicker";
 import { AmpelBadge, BestelltIcon } from "./Ampel";
-import { ErrorBox, Loading, MengeInput, PageTitle } from "./ui";
+import { ErrorBox, Loading, MengeInput, OkBox, PageTitle } from "./ui";
 
 type Art = "eingang" | "ausgabe" | "korrektur";
 
@@ -26,6 +26,8 @@ const SUB: Record<Art, string> = {
 };
 
 type Ergebnis = { text: string; bestand: number; article: Article; variant: Variant };
+type SammelItem = { variant_id: string; menge: number };
+const SAMMEL_KEY = "lb-sammel-ausgabe";
 
 export default function BookingForm({ art }: { art: Art }) {
   const router = useRouter();
@@ -46,6 +48,10 @@ export default function BookingForm({ art }: { art: Art }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
+  const [liste, setListe] = useState<SammelItem[]>([]);
+  const [sammelNotiz, setSammelNotiz] = useState("");
+  const [sammelErgebnis, setSammelErgebnis] = useState<string[] | null>(null);
+  const [hinweis, setHinweis] = useState<string | null>(null);
   const [recent, setRecent] = useState<{ zuletzt: string[]; haeufig: string[] }>({ zuletzt: [], haeufig: [] });
   const [initDone, setInitDone] = useState(false);
   const [inPack, setInPack] = useState(false);
@@ -61,6 +67,21 @@ export default function BookingForm({ art }: { art: Art }) {
       if (s) setSchicht(Number(s) || null);
     } catch {}
   }, [art]);
+
+  // Sammel-Ausgabe auf diesem Gerät merken
+  useEffect(() => {
+    if (art !== "ausgabe") return;
+    try {
+      const v = JSON.parse(localStorage.getItem(SAMMEL_KEY) || "[]");
+      if (Array.isArray(v)) setListe(v);
+    } catch {}
+  }, [art]);
+  function saveListe(l: SammelItem[]) {
+    setListe(l);
+    try {
+      localStorage.setItem(SAMMEL_KEY, JSON.stringify(l));
+    } catch {}
+  }
 
   // Zuletzt / häufig benutzt
   useEffect(() => {
@@ -86,6 +107,8 @@ export default function BookingForm({ art }: { art: Art }) {
   }, [ready, lager, initDone]);
 
   function pickArticle(a: Article) {
+    setHinweis(null);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     setArticleId(a.id);
     setError(null);
     setChargeId(null);
@@ -152,6 +175,58 @@ export default function BookingForm({ art }: { art: Art }) {
   else if (art === "korrektur" && article.isFilter && variant.batches.length > 0 && !chargeId && !(neueCharge && ablauf))
     blocker = "Bitte die Charge (Ablaufdatum) wählen.";
 
+  const inListe = variant ? liste.filter((x) => x.variant_id === variant.id).reduce((a, x) => a + x.menge, 0) : 0;
+  const listBlocker =
+    blocker ||
+    (art === "ausgabe" && mengeNum !== null && mengeNum + inListe > bestand
+      ? `Mit der Sammel-Liste wären es ${fmtNum(mengeNum + inListe)} – es sind nur ${fmtNum(bestand)} da.`
+      : null);
+
+  function zurListe() {
+    if (!article || !variant || listBlocker || mengeNum === null) return;
+    const next = [...liste];
+    const ex = next.find((x) => x.variant_id === variant.id);
+    if (ex) ex.menge = Math.round((ex.menge + mengeNum) * 100) / 100;
+    else next.push({ variant_id: variant.id, menge: mengeNum });
+    saveListe(next);
+    const vl = variantLabel(variant);
+    setHinweis(`${fmtNum(mengeNum)} ${article.unit.name} ${article.name}${vl ? " · " + vl : ""} zur Sammel-Ausgabe hinzugefügt.`);
+    reset(false);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function sammelAusgeben() {
+    if (!liste.length || !lager) return;
+    setBusy(true);
+    setError(null);
+    const { data, error } = await supabase.rpc("buchen_mehrere", {
+      p_items: liste,
+      p_schicht: schicht,
+      p_notiz: sammelNotiz.trim() || null,
+    });
+    setBusy(false);
+    if (error) {
+      setError(errText(error));
+      return;
+    }
+    try {
+      if (schicht) localStorage.setItem("lb-schicht", String(schicht));
+      else localStorage.removeItem("lb-schicht");
+    } catch {}
+    const neu = new Map<string, number>(((data as any[]) || []).map((r) => [r.variant_id, num(r.bestand)]));
+    const zeilen = liste.map((x) => {
+      const v = lager.variantById.get(x.variant_id);
+      const a = v ? lager.articleById.get(v.article_id) : null;
+      const vl = v ? variantLabel(v) : "";
+      return `${fmtNum(x.menge)} ${a?.unit.name ?? ""} ${a?.name ?? "?"}${vl ? " · " + vl : ""} – neuer Bestand ${fmtNum(neu.get(x.variant_id) ?? 0)}`;
+    });
+    saveListe([]);
+    setSammelNotiz("");
+    setHinweis(null);
+    setSammelErgebnis(zeilen);
+    reload();
+  }
+
   async function submit() {
     if (!article || !variant || blocker) return;
     setBusy(true);
@@ -192,9 +267,37 @@ export default function BookingForm({ art }: { art: Art }) {
 
   if (loading && !lager) return <Loading />;
 
+  // ---------- Erfolgsanzeige Sammel-Ausgabe ----------
+  if (sammelErgebnis) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <PageTitle title="Sammel-Ausgabe" />
+        <div className="card border-2 border-[#9cc9aa] bg-[#eef8f1]">
+          <div className="text-4xl">✓</div>
+          <p className="mt-2 text-xl font-extrabold text-[#14532d]">{sammelErgebnis.length} Positionen ausgegeben</p>
+          <ul className="mt-2 space-y-1">
+            {sammelErgebnis.map((z, i) => (
+              <li key={i} className="font-semibold">
+                • {z}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <button className="btn btn-primary" onClick={() => setSammelErgebnis(null)}>
+            Weitere Ausgabe
+          </button>
+          <button className="btn btn-secondary" onClick={() => router.push("/")}>
+            Zur Startseite
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // ---------- Erfolgsanzeige ----------
   if (ergebnis) {
-    const amp = ampelFor(ergebnis.bestand, ergebnis.variant.min_stock);
+    const amp = ampelFor(ergebnis.bestand, ergebnis.variant.min_stock, ergebnis.variant.warn_orange, ergebnis.variant.warn_rot);
     return (
       <div>
         <PageTitle title={TITEL[art]} />
@@ -237,11 +340,83 @@ export default function BookingForm({ art }: { art: Art }) {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle title={TITEL[art]} sub={SUB[art]} />
+      <OkBox text={hinweis} />
+
+      {/* ---------- Sammel-Ausgabe ---------- */}
+      {art === "ausgabe" && liste.length > 0 && (
+        <div className="card mb-5 border-2 border-blau">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-lg font-extrabold text-vw">Sammel-Ausgabe ({liste.length})</h2>
+            <button className="text-sm font-bold text-blau underline" onClick={() => window.confirm("Liste leeren?") && saveListe([])}>
+              Liste leeren
+            </button>
+          </div>
+          <div className="space-y-2">
+            {liste.map((x) => {
+              const v = lager?.variantById.get(x.variant_id);
+              const a = v ? lager?.articleById.get(v.article_id) : null;
+              return (
+                <div key={x.variant_id} className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 p-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-vw">
+                      {a?.name ?? "?"}
+                      {v && variantLabel(v) && <span className="text-gray-700"> · {variantLabel(v)}</span>}
+                    </div>
+                    <div className="hint">
+                      {fmtNum(x.menge)} {a?.unit.name} · im Lager {fmtNum(v?.stock ?? 0)}
+                    </div>
+                  </div>
+                  <button
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-gray-300 text-xl"
+                    aria-label="Entfernen"
+                    onClick={() => saveListe(liste.filter((y) => y.variant_id !== x.variant_id))}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          {!article && (
+            <div className="mt-4 space-y-3">
+              <div>
+                <span className="label">Schicht (freiwillig)</span>
+                <div className="grid grid-cols-4 gap-2">
+                  {[1, 2, 3].map((sch) => (
+                    <button
+                      key={sch}
+                      type="button"
+                      className="pick"
+                      aria-pressed={schicht === sch}
+                      onClick={() => setSchicht(schicht === sch ? null : sch)}
+                    >
+                      Schicht {sch}
+                    </button>
+                  ))}
+                  <button type="button" className="pick text-sm" aria-pressed={schicht === null} onClick={() => setSchicht(null)}>
+                    keine Angabe
+                  </button>
+                </div>
+              </div>
+              <input
+                className="input"
+                value={sammelNotiz}
+                onChange={(e) => setSammelNotiz(e.target.value)}
+                placeholder="Notiz für alle (freiwillig)"
+              />
+              <ErrorBox text={error} />
+              <button className="btn btn-big btn-ausgabe w-full" disabled={busy} onClick={sammelAusgeben}>
+                {busy ? "Wird gebucht …" : `⬆ Alle ${liste.length} ausgeben`}
+              </button>
+              <p className="hint text-center">Oder unten noch einen Artikel dazunehmen.</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ---------- 1. Artikel ---------- */}
       {!article ? (
-        <div className="space-y-4">
-          <ArticleSearch onPick={pickArticle} autoFocus={false} />
+        <div className="space-y-5">
           {recentArticles(recent.zuletzt).length > 0 && (
             <Chips title="Zuletzt benutzt" list={recentArticles(recent.zuletzt)} onPick={pickArticle} />
           )}
@@ -251,6 +426,10 @@ export default function BookingForm({ art }: { art: Art }) {
           <Link href={`/scannen`} className="btn btn-secondary w-full">
             📷 QR-Code scannen
           </Link>
+          <div>
+            <span className="label">Alle Artikel</span>
+            <ArticleBrowser onPick={pickArticle} />
+          </div>
         </div>
       ) : (
         <div className="space-y-5">
@@ -516,6 +695,15 @@ export default function BookingForm({ art }: { art: Art }) {
                           ? `⬆ Ausgabe buchen`
                           : "Korrektur buchen"}
                   </button>
+                  {art === "ausgabe" && (
+                    <>
+                      <button className="btn btn-secondary w-full" disabled={!!listBlocker || busy} onClick={zurListe}>
+                        ➕ Zur Sammel-Ausgabe hinzufügen
+                      </button>
+                      {listBlocker && !blocker && <p className="font-semibold text-[#7d1414]">{listBlocker}</p>}
+                      <p className="hint text-center">Mehrere Sachen auf einmal? Erst alles zur Sammel-Ausgabe hinzufügen, dann oben „Alle ausgeben“.</p>
+                    </>
+                  )}
                 </>
               )}
             </>

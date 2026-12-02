@@ -45,7 +45,7 @@ export function ampelClass(a: Ampel) {
 }
 
 export function AmpelBadge({ ampel, short = false }: { ampel: Ampel; short?: boolean }) {
-  const text = short ? { rot: "Leer", orange: "Bestellen", gelb: "Bald", ok: "OK" }[ampel] : AMPEL_TEXT[ampel];
+  const text = short ? { rot: "Dringend", orange: "Bestellen", gelb: "Bald", ok: "OK" }[ampel] : AMPEL_TEXT[ampel];
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-2.5 py-0.5 text-sm font-bold ${STYLE[ampel]}`}
