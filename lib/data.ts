@@ -267,6 +267,24 @@ export function inPacks(a: Article, qty: number) {
   return `= ${fmtNum(n)} ${packName(a)}`;
 }
 
+/**
+ * Bestand für die Anzeige: bei Artikeln mit Verpackung zuerst die Kartons groß,
+ * darunter klein die Gesamtmenge in der Einheit.
+ *  z. B. gross "72 Karton", klein "= 1.800 Rolle"
+ *        gross "70 Karton + 12 Rolle", klein "= 1.762 Rolle gesamt"
+ */
+export function bestandText(a: Article, qty: number): { gross: string; klein: string | null } {
+  const q = Number(qty || 0);
+  if (!a.pack_size) return { gross: `${fmtNum(q)} ${a.unit.name}`, klein: null };
+  const voll = Math.floor((q + 1e-9) / a.pack_size);
+  const rest = Math.round((q - voll * a.pack_size) * 100) / 100;
+  const name = packName(a);
+  if (q <= 0) return { gross: `0 ${name}`, klein: `= 0 ${a.unit.name}` };
+  if (rest <= 0) return { gross: `${fmtNum(voll)} ${name}`, klein: `= ${fmtNum(q)} ${a.unit.name}` };
+  if (voll === 0) return { gross: `${fmtNum(rest)} ${a.unit.name}`, klein: `weniger als 1 ${name}` };
+  return { gross: `${fmtNum(voll)} ${name} + ${fmtNum(rest)} ${a.unit.name}`, klein: `= ${fmtNum(q)} ${a.unit.name} gesamt` };
+}
+
 /** "Gelb ≤ 250 · Orange ≤ 150 · Rot ≤ 100" */
 export function grenzenText(v: Variant) {
   const o = v.warn_orange ?? v.min_stock / 2;
