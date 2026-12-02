@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useLager } from "@/lib/lager-context";
 import { useQuery } from "@/lib/useQuery";
 import { loadRecent } from "@/lib/recent";
-import { Article, Variant, variantLabel, num, packName, inPacks } from "@/lib/data";
+import { Article, Variant, variantLabel, num, packName, inPacks, bestandText } from "@/lib/data";
 import { ampelFor } from "@/lib/ampel";
 import { fmtDay, fmtNum, fmtShort, parseNum, todayBerlin } from "@/lib/format";
 import { ArticleBrowser } from "./ArticleBrowser";
@@ -443,7 +443,7 @@ export default function BookingForm({ art }: { art: Art }) {
               {variant && (
                 <div className="mt-1 font-semibold">
                   {variantLabel(variant) && <span>{variantLabel(variant)} · </span>}
-                  Bestand {fmtNum(variant.stock)} {article.unit.name}
+                  Bestand {bestandText(article, variant.stock).gross}
                 </div>
               )}
             </div>

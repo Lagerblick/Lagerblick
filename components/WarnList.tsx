@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AblaufWarnung, Warnung, variantLabel } from "@/lib/data";
+import { AblaufWarnung, Warnung, variantLabel, bestandText } from "@/lib/data";
 import { fmtDay, fmtNum, fmtShort } from "@/lib/format";
 import { AmpelBadge, BestelltIcon } from "./Ampel";
 
@@ -18,7 +18,7 @@ export function WarnRow({ w }: { w: Warnung }) {
           {vl && <span className="text-gray-700"> · {vl}</span>}
         </div>
         <div className="hint">
-          Bestand {fmtNum(w.variant.stock)} {w.article.unit.name} · Mindestbestand {fmtNum(w.variant.min_stock)}
+          Bestand {bestandText(w.article, w.variant.stock).gross} · Mindestbestand {fmtNum(w.variant.min_stock)} {w.article.unit.name}
         </div>
         {w.variant.mark && (
           <div className="mt-1 text-sm font-semibold text-blau">

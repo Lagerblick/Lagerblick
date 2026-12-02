@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Article, searchArticles } from "@/lib/data";
+import { Article, searchArticles, bestandText } from "@/lib/data";
 import { useLager } from "@/lib/lager-context";
 import { fmtNum } from "@/lib/format";
 import { AmpelBadge } from "./Ampel";
@@ -21,7 +21,7 @@ export function ArticleRow({ a, onClick, href, hideStock }: { a: Article; onClic
       {!hideStock && (
       <div className="flex shrink-0 flex-col items-end gap-1">
         <span className="font-bold">
-          {fmtNum(a.stock)} {a.unit.name}
+          {bestandText(a, a.stock).gross}
         </span>
         {a.ampel !== "ok" && <AmpelBadge ampel={a.ampel} short />}
       </div>
